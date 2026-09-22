@@ -231,6 +231,82 @@ class Message(MutableClass):
     # ------------------- #
     # !-- Collections --! #
     # ------------------- #
+
+    def table(self, table:list|dict, align:bool = True) -> None:
+        """
+        Prints the input table as colored, comma separated values. The table is expected
+        to be a dictionnary of lists.
+
+        Parameters
+        ----------
+        table : dict | list
+            A dictionary where keys are column names and values are lists of column values.
+            All columns must have the same length. If a list is provided, it will be converted
+            into a dictionary with keys as column indices.         
+        """
+        if len(table) == 0:
+            Message.print(f"{cstr('empty'):ri}")
+            return
+
+        colors = [
+            "wi",
+            "b", "y", "g", "r", "c", "m",
+            "bb", "gb", "rb", "cb", "mb",
+            "bi", "gi", "ri", "ci", "mi"
+        ]
+
+        with Message.tab():
+            # 1. If table is a list, convert it into a dictionary with keys as column indices
+            if isinstance(table, list):
+                table = {
+                    f"{i:0{len(str(len(table)))}d}": col
+                    for i, col in enumerate(table)
+                }
+
+            # 2. Make all columns a list if they are not already
+            for key, col in list(table.items()):
+                if not isinstance(col, list):
+                    table[key] = [col]
+                # make string and strip ANSI codes for everyone
+                table[key] = [cstr(value).strip_ansi() for value in table[key]]
+
+            # 3. Get the max column lenght
+            max_col_length = max([len(col) for col in table.values()])
+
+            # 4. Get max column width
+            max_col_widths = {
+                col_name: max([len(str(col_name))] + [len(str(value)) for value in col])
+                for col_name, col in table.items()
+            }
+            def format_string(s, column):
+                s = cstr(s)
+                if not align:
+                    return s
+                else:
+                    target_length = max_col_widths[column]
+                    actual_length = len(cstr(s).strip_ansi())
+                    if actual_length < target_length:
+                        return cstr(s + " " * (target_length - actual_length))
+                    return cstr(s)
+                
+
+            # 4. Print the column names
+            header = ",".join([f"{format_string(col_name, col_name):{colors[i % len(colors)]}}" for i, col_name in enumerate(table.keys())])
+            header_length = len(cstr(header).strip_ansi())
+            sep = "-" * header_length
+            Message.print(header)
+            Message.print(sep)
+
+            for row in range(max_col_length):
+                row_str = []
+                for i, (col_name, col) in enumerate(table.items()):
+                    color = colors[i % len(colors)]
+                    if row < len(col):
+                        row_str.append(f"{format_string(col[row], col_name):{color}}")
+                    else:
+                        row_str.append(format_string("", col_name))
+                Message.print(",".join(row_str))
+            Message.print(sep)
         
         
     def list(self, collection:list|dict) -> None:
@@ -330,7 +406,7 @@ class Message(MutableClass):
             f"{cstr(task):{color}}" if complete else cstr(task).red()
             for task, complete in collection.items()
         ])
-    
+
 
     # ------------------ #
     # !-- Paragraphs --! #
@@ -702,6 +778,22 @@ if __name__ == '__main__':
     with Message("Hello, " + name + "!", "#"):
         Message("How old are you?", "?").input(parser=int)
     
-    
+    Message.print()
+    Message.title("Testing tables", "!")
+
+    Message("A table of stuff", "?").table(
+        {
+            "Number": [1, 2, 3, 4],
+            "String": ["a", "b", "c", "d", "efghijkl"],
+            "Boolean": True,
+            "Emtpy": [],
+            "None": [None, "This is a long word", None, cstr("A colored string").green()]
+        }
+    )
+    Message("An empty table", "#").table({})
+    Message("A table of empty lists", "#").table({
+        "Empty1": [],
+        "Empty2": [],
+    })
     
     
