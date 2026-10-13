@@ -1,4 +1,4 @@
-__version__ = "3.3.8"
+__version__ = "3.3.9"
 
 from .fancy_string import cstr
 from .message import Message

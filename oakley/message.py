@@ -262,6 +262,8 @@ class Message(MutableClass):
                     f"{i:0{len(str(len(table)))}d}": col
                     for i, col in enumerate(table)
                 }
+            else:
+                table = {**table} # avoid in place modification
 
             # 2. Make all columns a list if they are not already
             for key, col in list(table.items()):
