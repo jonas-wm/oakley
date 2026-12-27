@@ -7,6 +7,7 @@ import os
 from .xconfig import oakley_config
 import sys
 import socket
+import getpass
 
 
 class Message(MutableClass):
@@ -574,7 +575,7 @@ class Message(MutableClass):
     # !-- Input --! #
     # ------------- #
 
-    def input(self, parser:callable = None) -> str:
+    def input(self, parser:callable = None, hidden:bool = False) -> str:
         """
         Prompt the user for input after displaying the message.
 
@@ -582,6 +583,8 @@ class Message(MutableClass):
         ----------
         parser : callable, optional
             A function to parse the user's input. If not provided, the input is returned as a string.
+        hidden : bool, optional
+            If True, the input will not be displayed on the console (useful for passwords).
 
         Returns
         -------
@@ -591,7 +594,10 @@ class Message(MutableClass):
         assert not self.muted(), "Cannot prompt for input while messages are muted."
         with Message.tab():
             Message.print("", end="")
-            user_input = input("")
+            if hidden:
+                user_input = getpass.getpass("")
+            else:
+                user_input = input("")
 
         if parser is not None:
             try:
@@ -779,6 +785,9 @@ if __name__ == '__main__':
     name = Message("What is your name?", "?").input()
     with Message("Hello, " + name + "!", "#"):
         Message("How old are you?", "?").input(parser=int)
+    pwd = Message("What is your password?", "!").input(hidden=True)
+    Message(f"Your password was: {pwd}", "!")
+
     
     Message.print()
     Message.title("Testing tables", "!")

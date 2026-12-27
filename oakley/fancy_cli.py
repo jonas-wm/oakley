@@ -222,24 +222,56 @@ def _fancy_cli(func):
 # !-- Decorator --! #
 # ----------------- #
 
-def cli(func):
-    """
-    Decorator to register a function as a CLI. Access `cli.out` to
-    get the output of the script (which you might want to access
-    when the script is run with subprocess).
 
-    Example
-    -------
-    ```
+
+def cli(func : callable = None, enable: bool = True):
+    """
+    Decorator to register a function as a command line
+    interface (CLI). Access `cli.out` to get the output of the
+    script, which you might want to access when the script is
+    run with a subprocess.
+
+    Parameters
+    ----------
+    func : callable
+        The function to register as a CLI.
+    enable : bool, optional
+        Whether to enable the CLI. Default is True. If False, the function will not be registered as a CLI.
+    
+    Examples
+    --------
+    The default way:
+    ```python
     @cli
     def my_function(arg1: int, arg2: str = "default", flag: bool = False):
         ...
     # python script.py --arg1 42 --arg2 "hello" --flag
     ```
+
+    If you wish to attach the CLI only if you are running its script
+    directly (and otherwise be able to import it from aslewhere):
+    ```python
+    @cli(enable=(__name__ == "__main__"))
+    def my_function(arg1: int, arg2: str = "default", flag: bool = False):
+        ...
+    ```
     """
-    out = _fancy_cli(func)
-    cli.out = out
-    return func
+    if isinstance(func, bool):
+        enable = func
+        func = None
+
+    def decorator(f):
+        if enable:
+            out = _fancy_cli(f)
+            cli.out = out
+        return f
+
+    if func is None:
+        # we return a decorator
+        return decorator
+
+    return decorator(func)
+
 
 
 

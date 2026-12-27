@@ -1,7 +1,7 @@
 from oakley import *
 from typing import Literal
 
-@cli
+@cli(enable=(__name__ == "__main__"))
 def collatz(
     start: int,
     dummy_float: float,
